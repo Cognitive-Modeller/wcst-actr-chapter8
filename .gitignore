@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+*.egg
+
+# Environment
+.env
+.python-version
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Lock files (large, regenerable)
+uv.lock
+
+# Checkpoints
+cognitive_digital_twin/checkpoints/
+
+# PDF (thesis chapter - not for redistribution)
+*.pdf

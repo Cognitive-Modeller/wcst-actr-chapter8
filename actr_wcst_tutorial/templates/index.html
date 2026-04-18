@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACT-R WCST Tutorial — Interactive Cognitive Model</title>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#2c5aa0; --blue-dark:#1a3a6e; --blue-light:#e8f0fe;
+  --green:#27ae60; --green-bg:#e8f8f0; --red:#e74c3c; --red-bg:#fdecea;
+  --orange:#e67e22; --orange-bg:#fef5e7; --purple:#8e44ad;
+  --grey:#6b7280; --grey-light:#f3f4f6; --grey-border:#d1d5db;
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'SF Mono','Fira Code','Courier New',monospace;
+  --radius:8px;
+}
+body{font-family:var(--font-sans);background:#f0f2f5;color:#1a1a1a;line-height:1.5;font-size:14px}
+
+/* ── Header ───────────────────────────────────────────────────────── */
+.header{background:var(--blue-dark);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header h1{font-size:1.25em;font-weight:700;letter-spacing:-.3px}
+.header .meta{font-size:.85em;opacity:.85;display:flex;gap:18px}
+.header .meta span{display:flex;align-items:center;gap:4px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75em;font-weight:600}
+.badge-timed{background:#e74c3c;color:#fff}
+.badge-untimed{background:#27ae60;color:#fff}
+
+/* ── Controls Bar ─────────────────────────────────────────────────── */
+.controls{background:#fff;border-bottom:1px solid var(--grey-border);padding:10px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{padding:8px 18px;border:none;border-radius:var(--radius);font-family:var(--font-sans);font-size:.9em;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-secondary{background:var(--grey-light);color:#333;border:1px solid var(--grey-border)}
+.btn-secondary:hover{background:#e5e7eb}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#c0392b}
+button:disabled{opacity:.45;cursor:not-allowed}
+.controls .spacer{flex:1}
+.controls label{font-size:.85em;color:var(--grey)}
+.controls input[type=number]{width:60px;padding:4px 6px;border:1px solid var(--grey-border);border-radius:4px;font-size:.85em}
+.speed-info{font-size:.8em;color:var(--grey)}
+
+/* ── Main Grid ────────────────────────────────────────────────────── */
+.main{display:grid;grid-template-columns:340px 1fr 380px;gap:0;min-height:calc(100vh - 110px)}
+
+/* ── Left Panel: Task Visualisation ───────────────────────────────── */
+.panel{background:#fff;border-right:1px solid var(--grey-border);overflow-y:auto}
+.panel:last-child{border-right:none;border-left:1px solid var(--grey-border)}
+.panel-title{font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--grey);padding:14px 16px 8px;border-bottom:1px solid var(--grey-border);background:var(--grey-light);position:sticky;top:0;z-index:5}
+.panel-body{padding:16px}
+
+/* Cards */
+.key-cards{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+.card-svg{border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:all .25s}
+.card-svg.highlight-correct{box-shadow:0 0 0 3px var(--green),0 2px 8px rgba(39,174,96,.3)}
+.card-svg.highlight-wrong{box-shadow:0 0 0 3px var(--red),0 2px 8px rgba(231,76,60,.3)}
+.card-svg.highlight-chosen{box-shadow:0 0 0 3px var(--blue),0 2px 8px rgba(44,90,160,.3)}
+.response-area{text-align:center;margin:12px 0}
+.response-area .label{font-size:.75em;color:var(--grey);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.arrow-area{text-align:center;margin:6px 0;color:var(--grey);font-size:1.4em}
+
+/* Feedback box */
+.feedback{text-align:center;padding:10px;border-radius:var(--radius);font-weight:700;font-size:.95em;margin:12px 0;transition:all .3s}
+.feedback.correct{background:var(--green-bg);color:var(--green);border:1px solid var(--green)}
+.feedback.incorrect{background:var(--red-bg);color:var(--red);border:1px solid var(--red)}
+.feedback.miss{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange)}
+.feedback.empty{background:var(--grey-light);color:var(--grey);border:1px solid var(--grey-border)}
+
+/* Trial info */
+.trial-info{font-size:.85em;color:#444;margin:10px 0}
+.trial-info .row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f3f3f3}
+.trial-info .row:last-child{border-bottom:none}
+.trial-info .lbl{color:var(--grey)}
+
+/* ── Centre Panel: ACT-R Internals ────────────────────────────────── */
+.centre-panel{overflow-y:auto}
+
+/* Collapsible info boxes */
+.info-box{margin:0 0 12px;border:1px solid var(--grey-border);border-radius:var(--radius);overflow:hidden}
+.info-box summary{padding:10px 14px;font-weight:600;font-size:.9em;cursor:pointer;background:var(--grey-light);user-select:none;list-style:none;display:flex;align-items:center;gap:6px}
+.info-box summary::before{content:'>';font-family:var(--font-mono);font-size:.8em;color:var(--grey);transition:transform .2s}
+.info-box[open] summary::before{transform:rotate(90deg)}
+.info-box .inner{padding:12px 14px;font-size:.85em;line-height:1.6}
+.info-box .inner p{margin-bottom:8px}
+.info-box code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-family:var(--font-mono);font-size:.9em}
+
+/* Utility bars */
+.utility-section{margin:12px 0}
+.utility-row{display:flex;align-items:center;gap:8px;margin:5px 0}
+.utility-label{width:100px;font-size:.8em;font-weight:600;text-align:right;white-space:nowrap;overflow:hidden}
+.utility-bar-bg{flex:1;height:22px;background:#eee;border-radius:4px;position:relative;overflow:hidden}
+.utility-bar{height:100%;border-radius:4px;transition:width .4s ease;min-width:2px}
+.utility-bar.color{background:#e74c3c}
+.utility-bar.shape{background:#3498db}
+.utility-bar.number{background:#f39c12}
+.utility-bar.fb_correct{background:#27ae60}
+.utility-bar.fb_incorrect{background:#8e44ad}
+.utility-value{width:52px;font-size:.8em;font-family:var(--font-mono);text-align:right;color:#555}
+.utility-delta{width:55px;font-size:.75em;font-family:var(--font-mono);text-align:right}
+.delta-pos{color:var(--green)}
+.delta-neg{color:var(--red)}
+.delta-zero{color:var(--grey)}
+
+/* Utility trace chart */
+.util-trace-section{margin:16px 0 8px}
+.util-trace-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.util-trace-header h4{font-size:.9em;color:var(--blue);margin:0}
+.util-trace-legend{display:flex;gap:10px;flex-wrap:wrap}
+.util-trace-legend .leg-item{display:flex;align-items:center;gap:4px;font-size:.72em;color:#555;cursor:pointer;user-select:none;transition:opacity .2s}
+.util-trace-legend .leg-item.dimmed{opacity:.3}
+.leg-swatch{width:10px;height:3px;border-radius:2px}
+.util-trace-canvas-wrap{position:relative;width:100%;height:180px;border:1px solid var(--grey-border);border-radius:var(--radius);background:#fafbfc;overflow:hidden}
+.util-trace-canvas-wrap canvas{display:block;width:100%;height:100%}
+
+/* Production match */
+.prod-section{margin:12px 0}
+.prod-rule{padding:8px 10px;margin:4px 0;border-radius:var(--radius);font-size:.82em;font-family:var(--font-mono);border:1px solid var(--grey-border);background:#fafafa;position:relative;transition:all .3s}
+.prod-rule.fired{background:#e8f0fe;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.prod-rule .prod-name{font-weight:700}
+.prod-rule .prod-cond{color:var(--grey);margin-top:2px}
+
+/* Learning equation */
+.equation-box{background:#f8f9fa;border:1px solid var(--grey-border);border-radius:var(--radius);padding:12px 14px;margin:10px 0;font-family:var(--font-mono);font-size:.85em;line-height:1.8}
+.eq-highlight{color:var(--blue);font-weight:700}
+
+/* ── Right Panel: Trace & History ─────────────────────────────────── */
+.trace-log{font-family:var(--font-mono);font-size:.78em;line-height:1.5;white-space:pre-wrap;word-break:break-all;background:#1e1e2e;color:#cdd6f4;padding:12px;border-radius:var(--radius);max-height:320px;overflow-y:auto;margin:8px 0}
+.trace-log .t-time{color:#f9e2af}
+.trace-log .t-module{color:#89b4fa}
+.trace-log .t-action{color:#a6e3a1}
+.trace-log .t-rule{color:#f38ba8}
+.trace-empty{color:#6c7086;font-style:italic}
+
+/* Trial history */
+.history-table-wrap{max-height:350px;overflow-y:auto;margin-top:8px;border:1px solid var(--grey-border);border-radius:var(--radius)}
+table.history{width:100%;border-collapse:collapse;font-size:.78em}
+table.history th{position:sticky;top:0;background:var(--blue-dark);color:#fff;padding:6px 8px;text-align:left;font-weight:600;z-index:2}
+table.history td{padding:5px 8px;border-bottom:1px solid #eee;font-family:var(--font-mono)}
+table.history tr.row-correct{background:#f0faf4}
+table.history tr.row-incorrect{background:#fef5f5}
+table.history tr.row-miss{background:#fff8ee}
+table.history tr.row-active{background:var(--blue-light)}
+table.history tr:hover{background:#e8f0fe}
+
+/* ── Summary Overlay ──────────────────────────────────────────────── */
+.summary-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;justify-content:center;align-items:center}
+.summary-overlay.visible{display:flex}
+.summary-card{background:#fff;border-radius:12px;padding:32px 40px;max-width:700px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.summary-card h2{font-size:1.4em;color:var(--blue);margin-bottom:16px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0}
+.sum-card{background:var(--grey-light);border-radius:var(--radius);padding:12px;text-align:center}
+.sum-card .s-label{font-size:.75em;color:var(--grey);text-transform:uppercase}
+.sum-card .s-value{font-size:1.6em;font-weight:800;color:var(--blue)}
+.summary-card table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.9em}
+.summary-card th{background:var(--blue);color:#fff;padding:8px;text-align:left}
+.summary-card td{padding:8px;border-bottom:1px solid #eee}
+.close-btn{float:right;background:none;border:none;font-size:1.5em;cursor:pointer;color:var(--grey)}
+.close-btn:hover{color:#333}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media(max-width:1100px){.main{grid-template-columns:1fr;} .panel{border-right:none!important;border-left:none!important;border-bottom:1px solid var(--grey-border)}}
+
+/* ── Intro Overlay ────────────────────────────────────────────────── */
+.intro-overlay{position:fixed;inset:0;background:rgba(10,15,30,.88);z-index:300;display:flex;justify-content:center;align-items:center;opacity:1;transition:opacity .4s}
+.intro-overlay.hidden{opacity:0;pointer-events:none}
+.intro-card{background:#fff;border-radius:16px;max-width:820px;width:94%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);position:relative}
+.intro-header{background:var(--blue-dark);color:#fff;padding:28px 36px 22px;border-radius:16px 16px 0 0}
+.intro-header h2{font-size:1.6em;font-weight:800;margin-bottom:4px}
+.intro-header p{opacity:.8;font-size:.95em}
+.intro-body{padding:28px 36px 20px}
+.intro-body h3{font-size:1.15em;color:var(--blue);margin:18px 0 10px;font-weight:700}
+.intro-body p{font-size:.92em;line-height:1.7;margin-bottom:10px;color:#333}
+
+/* Step indicators */
+.intro-steps{display:flex;justify-content:center;gap:8px;margin:18px 0 24px}
+.intro-dot{width:10px;height:10px;border-radius:50%;background:var(--grey-border);transition:all .3s}
+.intro-dot.active{background:var(--blue);transform:scale(1.3)}
+.intro-dot.done{background:var(--green)}
+
+/* Intro cards row */
+.intro-cards-row{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:16px 0;flex-wrap:wrap}
+.intro-card-wrap{text-align:center}
+.intro-card-wrap .card-label{font-size:.72em;color:var(--grey);margin-top:4px;font-weight:600}
+
+/* Matching demo */
+.match-demo{margin:16px 0;border:1px solid var(--grey-border);border-radius:var(--radius);overflow:hidden}
+.match-demo-header{background:var(--grey-light);padding:10px 16px;font-weight:700;font-size:.85em;color:#444;display:flex;align-items:center;gap:8px}
+.match-demo-body{padding:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+.match-arrow{font-size:1.8em;color:var(--blue);font-weight:700;min-width:36px;text-align:center}
+.match-label{font-size:.82em;color:#555;max-width:100px;text-align:center;line-height:1.3}
+.match-group{display:flex;align-items:center;gap:10px}
+.match-correct{box-shadow:0 0 0 3px var(--green)!important;border-radius:6px}
+.match-wrong{box-shadow:0 0 0 3px var(--red)!important;border-radius:6px}
+
+/* Timed block illustration */
+.timed-blocks{display:flex;gap:6px;margin:12px 0;align-items:stretch}
+.timed-block{flex:1;padding:14px 8px;border-radius:var(--radius);text-align:center;font-size:.8em;font-weight:700}
+.timed-block.untimed-b{background:var(--green-bg);color:var(--green);border:2px solid var(--green)}
+.timed-block.timed-b{background:var(--red-bg);color:var(--red);border:2px solid var(--red)}
+.timed-block .b-num{font-size:1.4em;display:block;margin-bottom:2px}
+.timed-block .b-sub{font-weight:400;font-size:.85em;opacity:.8}
+
+/* Step content (animated) */
+.intro-step{display:none;animation:fadeInStep .35s ease}
+.intro-step.active{display:block}
+@keyframes fadeInStep{from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)}}
+
+/* Buttons row */
+.intro-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 36px 28px;border-top:1px solid #eee}
+.intro-nav button{padding:10px 28px;border-radius:var(--radius);font-family:var(--font-sans);font-size:.95em;font-weight:700;cursor:pointer;border:none;transition:all .15s}
+.intro-nav .nav-back{background:var(--grey-light);color:#333}
+.intro-nav .nav-back:hover{background:#ddd}
+.intro-nav .nav-next{background:var(--blue);color:#fff}
+.intro-nav .nav-next:hover{background:var(--blue-dark)}
+.intro-nav .nav-start{background:var(--green);color:#fff;font-size:1.05em;padding:12px 36px}
+.intro-nav .nav-start:hover{background:#219a52}
+
+/* Help button (header) */
+.help-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;width:32px;height:32px;border-radius:50%;font-size:1em;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-family:var(--font-sans)}
+.help-btn:hover{background:rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+
+<!-- ═══ Header ════════════════════════════════════════════════════════ -->
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <h1>ACT-R WCST Tutorial</h1>
+    <button class="help-btn" onclick="showIntro()" title="Show WCST introduction">?</button>
+  </div>
+  <div class="meta">
+    <span>Trial <strong id="hdrTrial">0</strong> / <strong id="hdrTotal">192</strong></span>
+    <span>Block <strong id="hdrBlock">1</strong></span>
+    <span id="hdrCondBadge"><span class="badge badge-untimed">Untimed</span></span>
+    <span>Rule: <strong id="hdrRule">color</strong></span>
+  </div>
+</div>
+
+<!-- ═══ Controls ══════════════════════════════════════════════════════ -->
+<div class="controls">
+  <button id="btnStep"   class="btn-primary"   onclick="doStep()">Step (1 Trial)</button>
+  <button id="btnStep10" class="btn-secondary"  onclick="doStepN(10)">Step 10</button>
+  <button id="btnStep48" class="btn-secondary"  onclick="doStepN(48)">Step Block</button>
+  <button id="btnRunAll" class="btn-secondary"  onclick="doRunAll()">Run All</button>
+  <div class="spacer"></div>
+  <label>Seed: <input type="number" id="seedInput" value="42" min="0" max="99999"></label>
+  <button id="btnReset" class="btn-danger" onclick="doReset()">Reset</button>
+  <button id="btnSummary" class="btn-secondary" onclick="showSummary()" disabled>Summary</button>
+</div>
+
+<!-- ═══ Main 3-Column Layout ═════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- ─── Left: Task Visualisation ──────────────────────────────── -->
+  <div class="panel" id="panelTask">
+    <div class="panel-title">Task Visualisation</div>
+    <div class="panel-body">
+
+      <div style="font-size:.8em;color:var(--grey);margin-bottom:8px;text-align:center">Key Cards (fixed)</div>
+      <div class="key-cards" id="keyCards"></div>
+
+      <div class="arrow-area" id="arrowArea"></div>
+
+      <div class="response-area">
+        <div class="label">Response Card</div>
+        <div id="responseCard" style="display:flex;justify-content:center"></div>
+      </div>
+
+      <div id="feedbackBox" class="feedback empty">Awaiting first trial...</div>
+
+      <div class="trial-info" id="trialInfo">
+        <div class="row"><span class="lbl">Chosen rule</span><span id="tiChosen">—</span></div>
+        <div class="row"><span class="lbl">Correct rule</span><span id="tiCorrect">—</span></div>
+        <div class="row"><span class="lbl">RT</span><span id="tiRT">—</span></div>
+        <div class="row"><span class="lbl">Time limit</span><span id="tiLimit">—</span></div>
+        <div class="row"><span class="lbl">Reward</span><span id="tiReward">—</span></div>
+        <div class="row"><span class="lbl">Consecutive correct</span><span id="tiStreak">0</span></div>
+        <div class="row"><span class="lbl">Hypothesis boost</span><span id="tiHypothesis">—</span></div>
+        <div class="row"><span class="lbl">Rule switched?</span><span id="tiSwitch">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Centre: ACT-R Internals ──────────────────────────────── -->
+  <div class="panel centre-panel">
+    <div class="panel-title">ACT-R Cognitive Architecture</div>
+    <div class="panel-body">
+
+      <!-- Explainer: What is ACT-R? -->
+      <details class="info-box" open>
+        <summary>What is ACT-R?</summary>
+        <div class="inner">
+          <p><strong>ACT-R</strong> (Adaptive Control of Thought — Rational) is a cognitive architecture — a theory of how the mind works, implemented as software. It models cognition as the interaction of <strong>modules</strong> (visual, motor, declarative memory, goal) coordinated by a <strong>production system</strong>.</p>
+          <p>On each cycle, ACT-R finds all productions whose conditions match the current buffer states, then selects one based on <strong>utility</strong> (+ noise). After feedback, utilities are updated via reinforcement learning.</p>
+        </div>
+      </details>
+
+      <!-- Explainer: WCST -->
+      <details class="info-box">
+        <summary>The WCST task (click ? for full walkthrough)</summary>
+        <div class="inner">
+          <p>4 fixed <strong>key cards</strong> (each unique in colour, shape, number). A <strong>response card</strong> is drawn each trial. You match it to a key card using the currently active sorting dimension — but you don't know which dimension is correct. You learn from feedback.</p>
+          <p>After <strong>10 consecutive correct</strong>, the rule switches without warning. This tests <strong>cognitive flexibility</strong>.</p>
+          <p>In the <strong>timed variant (WCSTt)</strong>, blocks alternate untimed / timed (1.2 s deadline). Responses exceeding the deadline = <strong>MISS</strong>.</p>
+          <p><strong>Measures:</strong> Total Errors (TE), Perseverative Errors (PE), Set Loss (SL), Misses, RTD (RT difference), RTDR (RT difference range), ex-Gaussian &tau; (tail heaviness).</p>
+        </div>
+      </details>
+
+      <!-- Goal Buffer -->
+      <h4 style="margin:14px 0 6px;font-size:.9em;color:var(--blue)">Goal Buffer</h4>
+      <div id="goalBuffer" class="equation-box" style="font-size:.82em">
+        isa  wcst_goal<br>
+        state  <span class="eq-highlight">select</span><br>
+        chosen  <span class="eq-highlight">None</span><br>
+        correct_rule  <span class="eq-highlight">color</span>
+      </div>
+
+      <!-- Production Utilities -->
+      <h4 style="margin:14px 0 6px;font-size:.9em;color:var(--blue)">Production Utilities</h4>
+      <details class="info-box">
+        <summary>How utility-based selection works</summary>
+        <div class="inner">
+          <p>Each production has a learned <strong>utility</strong> U. During conflict resolution ACT-R adds noise: U' = U + noise(&sigma;). The production with the highest noisy utility fires.</p>
+          <p>After reward R, the fired production's utility updates:</p>
+          <p style="font-family:var(--font-mono);text-align:center"><code>U(n+1) = U(n) + &alpha; &middot; [R - U(n)]</code></p>
+          <p>Higher <code>&alpha;</code> (learning rate) = faster adaptation but more volatile choices. Higher <code>&sigma;</code> (noise) = more exploratory / less deterministic.</p>
+        </div>
+      </details>
+      <div class="utility-section" id="utilityBars"></div>
+
+      <!-- Utility Trace Chart -->
+      <div class="util-trace-section">
+        <div class="util-trace-header">
+          <h4>Utility Traces Over Time</h4>
+          <div class="util-trace-legend" id="utilTraceLegend"></div>
+        </div>
+        <div class="util-trace-canvas-wrap">
+          <canvas id="utilTraceCanvas"></canvas>
+        </div>
+        <div style="font-size:.72em;color:var(--grey);margin-top:4px;display:flex;justify-content:space-between">
+          <span>Click legend items to toggle lines</span>
+          <span id="utilTraceHover"></span>
+        </div>
+      </div>
+
+      <!-- Learning Equation (filled per trial) -->
+      <h4 style="margin:14px 0 6px;font-size:.9em;color:var(--blue)">Utility Learning (this trial)</h4>
+      <div id="learningEq" class="equation-box">
+        <span style="color:var(--grey);font-style:italic">Run a trial to see the learning equation with real values.</span>
+      </div>
+
+      <!-- Productions -->
+      <h4 style="margin:14px 0 6px;font-size:.9em;color:var(--blue)">Productions</h4>
+      <details class="info-box">
+        <summary>What are productions?</summary>
+        <div class="inner">
+          <p>Productions are <strong>IF–THEN</strong> rules. The IF side checks buffer contents; the THEN side modifies buffers. Only one production fires per cycle.</p>
+          <p>This model has 5 productions: three <em>select</em> rules (one per sorting dimension) and two <em>feedback</em> rules (correct / incorrect).</p>
+        </div>
+      </details>
+      <div class="prod-section" id="productions">
+        <div class="prod-rule" id="prod_select_color">
+          <div class="prod-name">select_color</div>
+          <div class="prod-cond">IF goal.state = select THEN goal.chosen = color</div>
+        </div>
+        <div class="prod-rule" id="prod_select_shape">
+          <div class="prod-name">select_shape</div>
+          <div class="prod-cond">IF goal.state = select THEN goal.chosen = shape</div>
+        </div>
+        <div class="prod-rule" id="prod_select_number">
+          <div class="prod-name">select_number</div>
+          <div class="prod-cond">IF goal.state = select THEN goal.chosen = number</div>
+        </div>
+        <div class="prod-rule" id="prod_fb_correct">
+          <div class="prod-name">fb_correct</div>
+          <div class="prod-cond">IF goal.state = check AND chosen = correct_rule THEN done (reward +{{ default_params.correct_reward }})</div>
+        </div>
+        <div class="prod-rule" id="prod_fb_incorrect">
+          <div class="prod-name">fb_incorrect</div>
+          <div class="prod-cond">IF goal.state = check AND chosen &ne; correct_rule THEN done (reward {{ default_params.incorrect_reward }})</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── Right: Trace & History ────────────────────────────────── -->
+  <div class="panel" id="panelTrace">
+    <div class="panel-title">pyactr Model Trace</div>
+    <div class="panel-body">
+      <details class="info-box" open>
+        <summary>Reading the trace</summary>
+        <div class="inner">
+          <p>The trace shows ACT-R's internal event log. Each line has a <strong>timestamp</strong> (seconds), a <strong>module</strong> (PROCEDURAL, goal, etc.), and an <strong>action</strong>.</p>
+          <p>Key events: <code>CONFLICT-RESOLUTION</code> (matching), <code>RULE-SELECTED</code> (winner), <code>RULE-FIRED</code> (execution), <code>REWARD</code> (utility update).</p>
+        </div>
+      </details>
+      <div class="trace-log" id="traceLog"><span class="trace-empty">No trace yet. Click "Step" to run a trial.</span></div>
+
+      <div class="panel-title" style="margin:16px -16px 0;padding:10px 16px">Trial History</div>
+      <div class="history-table-wrap" id="historyWrap">
+        <table class="history" id="historyTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Block</th>
+              <th>Rule</th>
+              <th>Chosen</th>
+              <th>Result</th>
+              <th>RT</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Intro Overlay (WCST Walkthrough) ══════════════════════════════ -->
+<div class="intro-overlay" id="introOverlay">
+  <div class="intro-card">
+    <div class="intro-header">
+      <h2>The Wisconsin Card Sorting Test</h2>
+      <p>An interactive introduction — learn how the task works before exploring the cognitive model</p>
+    </div>
+
+    <div class="intro-body">
+      <div class="intro-steps" id="introSteps"></div>
+
+      <!-- ── Step 1: The Cards ───────────────────────────────────── -->
+      <div class="intro-step active" data-step="0">
+        <h3>Step 1 — The Key Cards</h3>
+        <p>Four <strong>key cards</strong> are placed on the table. They stay fixed for the entire test. Each card differs on <em>three dimensions</em>:</p>
+
+        <div class="intro-cards-row" id="introKeyCards"></div>
+
+        <table style="width:100%;font-size:.85em;border-collapse:collapse;margin:12px 0">
+          <thead><tr style="background:var(--blue);color:#fff"><th style="padding:6px 10px">Card</th><th style="padding:6px 10px">Colour</th><th style="padding:6px 10px">Shape</th><th style="padding:6px 10px">Number</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:5px 10px;border-bottom:1px solid #eee">1</td><td style="padding:5px 10px;border-bottom:1px solid #eee;color:#e74c3c;font-weight:700">Red</td><td style="padding:5px 10px;border-bottom:1px solid #eee">Triangle</td><td style="padding:5px 10px;border-bottom:1px solid #eee">1</td></tr>
+            <tr><td style="padding:5px 10px;border-bottom:1px solid #eee">2</td><td style="padding:5px 10px;border-bottom:1px solid #eee;color:#27ae60;font-weight:700">Green</td><td style="padding:5px 10px;border-bottom:1px solid #eee">Star</td><td style="padding:5px 10px;border-bottom:1px solid #eee">2</td></tr>
+            <tr><td style="padding:5px 10px;border-bottom:1px solid #eee">3</td><td style="padding:5px 10px;border-bottom:1px solid #eee;color:#c8a800;font-weight:700">Yellow</td><td style="padding:5px 10px;border-bottom:1px solid #eee">Cross</td><td style="padding:5px 10px;border-bottom:1px solid #eee">3</td></tr>
+            <tr><td style="padding:5px 10px">4</td><td style="padding:5px 10px;color:#3498db;font-weight:700">Blue</td><td style="padding:5px 10px">Circle</td><td style="padding:5px 10px">4</td></tr>
+          </tbody>
+        </table>
+        <p>Notice each card is unique on <em>every</em> dimension. This is what makes the test work — any response card can be matched to a different key card depending on which dimension you use.</p>
+      </div>
+
+      <!-- ── Step 2: Matching a Response Card ────────────────────── -->
+      <div class="intro-step" data-step="1">
+        <h3>Step 2 — The Response Card</h3>
+        <p>On each trial a <strong>response card</strong> is drawn. You must match it to one of the four key cards — but there are <em>three possible ways</em> to match, one per dimension.</p>
+
+        <p style="text-align:center;margin:12px 0;font-size:.82em;color:var(--grey)">Example response card:</p>
+        <div class="intro-cards-row" id="introRespCard"></div>
+        <p style="text-align:center;font-size:.88em;margin:4px 0 14px">3 blue triangles</p>
+
+        <div class="match-demo">
+          <div class="match-demo-header"><span style="color:var(--green)">&#9679;</span> Match by COLOUR (blue)</div>
+          <div class="match-demo-body">
+            <div class="match-group" id="matchColor"></div>
+          </div>
+        </div>
+
+        <div class="match-demo">
+          <div class="match-demo-header"><span style="color:var(--red)">&#9679;</span> Match by SHAPE (triangle)</div>
+          <div class="match-demo-body">
+            <div class="match-group" id="matchShape"></div>
+          </div>
+        </div>
+
+        <div class="match-demo">
+          <div class="match-demo-header"><span style="color:var(--orange)">&#9679;</span> Match by NUMBER (3)</div>
+          <div class="match-demo-body">
+            <div class="match-group" id="matchNumber"></div>
+          </div>
+        </div>
+
+        <p style="margin-top:14px">The participant doesn't know which rule is active — they must <strong>figure it out from feedback</strong>.</p>
+      </div>
+
+      <!-- ── Step 3: Hidden Rule & Feedback ──────────────────────── -->
+      <div class="intro-step" data-step="2">
+        <h3>Step 3 — Hidden Rule & Rule Switches</h3>
+        <p>The examiner has a <strong>secret sorting rule</strong> (e.g. "sort by colour"). You are only told <strong>correct</strong> or <strong>incorrect</strong> after each match — never which rule is active.</p>
+
+        <div style="display:flex;gap:12px;margin:16px 0">
+          <div style="flex:1;padding:14px;border-radius:var(--radius);background:var(--green-bg);border:1px solid var(--green);text-align:center">
+            <div style="font-size:1.6em;margin-bottom:4px">&#10003;</div>
+            <div style="font-weight:700;color:var(--green)">Correct</div>
+            <div style="font-size:.82em;color:#555;margin-top:4px">You matched using the right dimension</div>
+          </div>
+          <div style="flex:1;padding:14px;border-radius:var(--radius);background:var(--red-bg);border:1px solid var(--red);text-align:center">
+            <div style="font-size:1.6em;margin-bottom:4px">&#10007;</div>
+            <div style="font-weight:700;color:var(--red)">Incorrect</div>
+            <div style="font-size:.82em;color:#555;margin-top:4px">You matched using the wrong dimension</div>
+          </div>
+        </div>
+
+        <p>After <strong>10 consecutive correct</strong> sorts, the rule changes without warning — e.g. from colour to shape. The participant must detect the change and adapt. This is the test of <strong>cognitive flexibility</strong>.</p>
+
+        <div style="background:#fff9e6;border-left:4px solid #f39c12;padding:12px 16px;margin:14px 0;border-radius:0 var(--radius) var(--radius) 0">
+          <strong style="color:#d68910">Perseverative errors</strong> occur when participants keep sorting by the <em>old</em> rule after a switch. This is a hallmark finding in frontal-lobe patients and is elevated in individuals with ADHD traits.
+        </div>
+      </div>
+
+      <!-- ── Step 4: Timed WCST ──────────────────────────────────── -->
+      <div class="intro-step" data-step="3">
+        <h3>Step 4 — The Timed Variant (WCSTt)</h3>
+        <p>The standard WCST has no time limit. In this thesis (Chapter 8), Andrea Caso uses the <strong>timed WCST (WCSTt)</strong> where blocks alternate between untimed and timed conditions:</p>
+
+        <div class="timed-blocks">
+          <div class="timed-block untimed-b"><span class="b-num">1</span>Untimed<div class="b-sub">48 trials<br>No deadline</div></div>
+          <div class="timed-block timed-b"><span class="b-num">2</span>Timed<div class="b-sub">48 trials<br>1.2 s limit</div></div>
+          <div class="timed-block untimed-b"><span class="b-num">3</span>Untimed<div class="b-sub">48 trials<br>No deadline</div></div>
+          <div class="timed-block timed-b"><span class="b-num">4</span>Timed<div class="b-sub">48 trials<br>1.2 s limit</div></div>
+        </div>
+
+        <p>In <strong>timed blocks</strong>, if you don't respond within 1.2 seconds the trial is scored as a <strong>MISS</strong>. This creates speed–accuracy pressure that reveals individual differences.</p>
+
+        <div style="background:var(--blue-light);border-left:4px solid var(--blue);padding:12px 16px;margin:14px 0;border-radius:0 var(--radius) var(--radius) 0">
+          <strong style="color:var(--blue)">Key finding from Chapter 8:</strong> <em>Impulsivity</em> (not inattention) predicted more misses, greater RT variability, and a heavier ex-Gaussian tail (&tau;) under time pressure.
+        </div>
+      </div>
+
+      <!-- ── Step 5: The ACT-R Model ─────────────────────────────── -->
+      <div class="intro-step" data-step="4">
+        <h3>Step 5 — What You'll See in the Model</h3>
+        <p>This tutorial runs an <strong>ACT-R cognitive model</strong> that plays the WCSTt. On every trial you can inspect:</p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+          <div style="padding:12px;background:var(--grey-light);border-radius:var(--radius)">
+            <div style="font-weight:700;color:var(--blue);font-size:.9em;margin-bottom:4px">Task View (left)</div>
+            <div style="font-size:.82em;color:#555">Visual cards, which key card was picked, correct/incorrect feedback, RT</div>
+          </div>
+          <div style="padding:12px;background:var(--grey-light);border-radius:var(--radius)">
+            <div style="font-weight:700;color:var(--blue);font-size:.9em;margin-bottom:4px">ACT-R Internals (centre)</div>
+            <div style="font-size:.82em;color:#555">Goal buffer, production utilities (bar chart), which production fired, learning equation with real numbers</div>
+          </div>
+          <div style="padding:12px;background:var(--grey-light);border-radius:var(--radius)">
+            <div style="font-weight:700;color:var(--blue);font-size:.9em;margin-bottom:4px">pyactr Trace (right)</div>
+            <div style="font-size:.82em;color:#555">Raw colour-coded trace log from pyactr showing conflict resolution, rule selection, reward propagation</div>
+          </div>
+          <div style="padding:12px;background:var(--grey-light);border-radius:var(--radius)">
+            <div style="font-weight:700;color:var(--blue);font-size:.9em;margin-bottom:4px">Trial History (right)</div>
+            <div style="font-size:.82em;color:#555">Scrollable table — click any row to re-inspect that trial's full state</div>
+          </div>
+        </div>
+
+        <p>Use <strong>Step</strong> to advance one trial at a time (recommended for learning), or <strong>Run All</strong> to see the complete simulation. Click <strong>?</strong> in the header to return to this walkthrough.</p>
+      </div>
+    </div>
+
+    <div class="intro-nav" id="introNav">
+      <button class="nav-back" id="introBack" onclick="introStep(-1)" style="visibility:hidden">Back</button>
+      <span id="introPageNum" style="font-size:.85em;color:var(--grey)">1 / 5</span>
+      <button class="nav-next" id="introNext" onclick="introStep(1)">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Summary Overlay ══════════════════════════════════════════════ -->
+<div class="summary-overlay" id="summaryOverlay">
+  <div class="summary-card">
+    <button class="close-btn" onclick="closeSummary()">&times;</button>
+    <h2>Simulation Summary</h2>
+    <div class="summary-grid" id="sumGrid"></div>
+    <h3 style="margin-top:18px;font-size:1em">Error Breakdown</h3>
+    <table id="sumErrorTable"></table>
+    <h3 style="margin-top:18px;font-size:1em">Ex-Gaussian RT Fit</h3>
+    <table id="sumExgTable"></table>
+  </div>
+</div>
+
+<!-- ═══ JavaScript ════════════════════════════════════════════════════ -->
+<script>
+/* ── State ────────────────────────────────────────────────────────── */
+let state = null;
+let lastTrial = null;
+let allTrials = [];
+let busy = false;
+
+/* ── Utility trace history ───────────────────────────────────────── */
+const TRACE_NAMES = ['select_color','select_shape','select_number','fb_correct','fb_incorrect'];
+const TRACE_COLORS = {select_color:'#e74c3c',select_shape:'#3498db',select_number:'#f39c12',fb_correct:'#27ae60',fb_incorrect:'#8e44ad'};
+const TRACE_LABELS = {select_color:'color',select_shape:'shape',select_number:'number',fb_correct:'fb_correct',fb_incorrect:'fb_incorrect'};
+let utilHistory = []; // array of {trial, utilities:{name:val}}
+let traceVisible = {select_color:true,select_shape:true,select_number:true,fb_correct:true,fb_incorrect:true};
+
+function initUtilTraceLegend(){
+  const wrap=document.getElementById('utilTraceLegend');
+  wrap.innerHTML='';
+  TRACE_NAMES.forEach(n=>{
+    const item=document.createElement('div');
+    item.className='leg-item';
+    item.dataset.name=n;
+    item.innerHTML=`<div class="leg-swatch" style="background:${TRACE_COLORS[n]}"></div>${TRACE_LABELS[n]}`;
+    item.onclick=()=>{
+      traceVisible[n]=!traceVisible[n];
+      item.classList.toggle('dimmed',!traceVisible[n]);
+      drawUtilTrace();
+    };
+    wrap.appendChild(item);
+  });
+}
+
+function addUtilHistoryPoint(trial){
+  utilHistory.push({
+    trial: trial.trial_num,
+    block: trial.block,
+    isTimed: trial.is_timed,
+    utilities: {...trial.post_utilities},
+  });
+}
+
+function drawUtilTrace(){
+  const canvas=document.getElementById('utilTraceCanvas');
+  const wrap=canvas.parentElement;
+  const dpr=window.devicePixelRatio||1;
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  canvas.width=w*dpr; canvas.height=h*dpr;
+  canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+
+  if(utilHistory.length===0){
+    ctx.fillStyle='#999'; ctx.font='12px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Utility traces will appear here as trials are run.',w/2,h/2);
+    return;
+  }
+
+  const pad={top:12,right:12,bottom:28,left:42};
+  const pw=w-pad.left-pad.right, ph=h-pad.top-pad.bottom;
+
+  // Compute y range across all visible series
+  let yMin=Infinity, yMax=-Infinity;
+  utilHistory.forEach(pt=>{
+    TRACE_NAMES.forEach(n=>{
+      if(!traceVisible[n])return;
+      const v=pt.utilities[n];
+      if(v<yMin)yMin=v;
+      if(v>yMax)yMax=v;
+    });
+  });
+  if(yMin===Infinity){yMin=-5;yMax=15;}
+  const yPad=(yMax-yMin)*0.1||2;
+  yMin-=yPad; yMax+=yPad;
+
+  const xMin=0, xMax=Math.max(utilHistory.length-1,1);
+
+  function toX(i){return pad.left+(i/xMax)*pw;}
+  function toY(v){return pad.top+ph-(((v-yMin)/(yMax-yMin))*ph);}
+
+  // ── Block shading (timed blocks in light red) ─────────────────
+  if(utilHistory.length>1){
+    let blockStart=0;
+    for(let i=1;i<=utilHistory.length;i++){
+      const curBlock=i<utilHistory.length?utilHistory[i].block:-1;
+      const prevBlock=utilHistory[i-1].block;
+      if(curBlock!==prevBlock || i===utilHistory.length){
+        if(utilHistory[blockStart].isTimed){
+          ctx.fillStyle='rgba(231,76,60,0.06)';
+          ctx.fillRect(toX(blockStart),pad.top,toX(i-1)-toX(blockStart),ph);
+        }
+        blockStart=i;
+      }
+    }
+  }
+
+  // ── Grid lines ────────────────────────────────────────────────
+  ctx.strokeStyle='#eee'; ctx.lineWidth=1;
+  const nYTicks=5;
+  for(let i=0;i<=nYTicks;i++){
+    const v=yMin+(yMax-yMin)*(i/nYTicks);
+    const y=toY(v);
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(w-pad.right,y); ctx.stroke();
+    ctx.fillStyle='#999'; ctx.font='9px monospace'; ctx.textAlign='right';
+    ctx.fillText(v.toFixed(1),pad.left-4,y+3);
+  }
+
+  // ── Zero line ─────────────────────────────────────────────────
+  if(yMin<0 && yMax>0){
+    ctx.strokeStyle='#ccc'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    const y0=toY(0);
+    ctx.beginPath(); ctx.moveTo(pad.left,y0); ctx.lineTo(w-pad.right,y0); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // ── X axis labels ─────────────────────────────────────────────
+  ctx.fillStyle='#999'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  const xLabelStep=Math.max(1,Math.floor(utilHistory.length/8));
+  for(let i=0;i<utilHistory.length;i+=xLabelStep){
+    ctx.fillText(utilHistory[i].trial+1, toX(i), h-pad.bottom+16);
+  }
+  ctx.fillText('Trial', w/2, h-4);
+
+  // ── Draw lines ────────────────────────────────────────────────
+  TRACE_NAMES.forEach(n=>{
+    if(!traceVisible[n])return;
+    ctx.strokeStyle=TRACE_COLORS[n];
+    ctx.lineWidth=1.8;
+    ctx.lineJoin='round';
+    ctx.beginPath();
+    utilHistory.forEach((pt,i)=>{
+      const x=toX(i), y=toY(pt.utilities[n]);
+      if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+
+  // ── Current trial marker (vertical dashed line) ───────────────
+  if(lastTrial && utilHistory.length>0){
+    const idx=utilHistory.findIndex(pt=>pt.trial===lastTrial.trial_num);
+    if(idx>=0){
+      ctx.strokeStyle='rgba(44,90,160,0.4)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+      const x=toX(idx);
+      ctx.beginPath(); ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+ph); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+}
+
+// ── Hover tooltip for utility trace ─────────────────────────────
+function initTraceHover(){
+  const canvas=document.getElementById('utilTraceCanvas');
+  canvas.addEventListener('mousemove',function(e){
+    if(utilHistory.length===0)return;
+    const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left;
+    const w=rect.width;
+    const pad={left:42,right:12};
+    const pw=w-pad.left-pad.right;
+    const frac=(mx-pad.left)/pw;
+    const idx=Math.round(frac*(utilHistory.length-1));
+    if(idx<0||idx>=utilHistory.length){
+      document.getElementById('utilTraceHover').textContent='';
+      return;
+    }
+    const pt=utilHistory[idx];
+    const parts=TRACE_NAMES.filter(n=>traceVisible[n]).map(n=>`${TRACE_LABELS[n]}:${pt.utilities[n].toFixed(1)}`);
+    document.getElementById('utilTraceHover').textContent=`Trial ${pt.trial+1} | ${parts.join(' | ')}`;
+  });
+  canvas.addEventListener('mouseleave',()=>{
+    document.getElementById('utilTraceHover').textContent='';
+  });
+}
+
+const COLORS_MAP = {red:'#e74c3c',green:'#27ae60',yellow:'#f1c40f',blue:'#3498db'};
+const UTIL_COLORS = {select_color:'#e74c3c',select_shape:'#3498db',select_number:'#f39c12',fb_correct:'#27ae60',fb_incorrect:'#8e44ad'};
+const UTIL_LABELS = {select_color:'select_color',select_shape:'select_shape',select_number:'select_number',fb_correct:'fb_correct',fb_incorrect:'fb_incorrect'};
+
+/* ── SVG Card Drawing ─────────────────────────────────────────────── */
+function drawShape(svg, shape, color, cx, cy, size){
+  const c = COLORS_MAP[color]||color;
+  switch(shape){
+    case 'triangle':{
+      const h=size*.9, pts=`${cx},${cy-h/2} ${cx-h/2},${cy+h/2} ${cx+h/2},${cy+h/2}`;
+      const el=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      el.setAttribute('points',pts);el.setAttribute('fill',c);svg.appendChild(el);break;}
+    case 'star':{
+      let pts=[];const or_=size*.5,ir=size*.22;
+      for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?or_:ir;
+        pts.push(`${cx+r*Math.cos(a)},${cy-r*Math.sin(a)}`);}
+      const el=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      el.setAttribute('points',pts.join(' '));el.setAttribute('fill',c);svg.appendChild(el);break;}
+    case 'cross':{
+      const w=size*.15,h=size*.45;
+      const el=document.createElementNS('http://www.w3.org/2000/svg','path');
+      el.setAttribute('d',`M${cx-w},${cy-h} L${cx+w},${cy-h} L${cx+w},${cy-w} L${cx+h},${cy-w} L${cx+h},${cy+w} L${cx+w},${cy+w} L${cx+w},${cy+h} L${cx-w},${cy+h} L${cx-w},${cy+w} L${cx-h},${cy+w} L${cx-h},${cy-w} L${cx-w},${cy-w} Z`);
+      el.setAttribute('fill',c);svg.appendChild(el);break;}
+    case 'circle':{
+      const el=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      el.setAttribute('cx',cx);el.setAttribute('cy',cy);el.setAttribute('r',size*.38);el.setAttribute('fill',c);svg.appendChild(el);break;}
+  }
+}
+
+function createCardSVG(card, w, h, id){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  if(id)svg.id=id;svg.classList.add('card-svg');
+  // background
+  const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('x',1);bg.setAttribute('y',1);bg.setAttribute('width',w-2);bg.setAttribute('height',h-2);
+  bg.setAttribute('rx',6);bg.setAttribute('fill','#fff');bg.setAttribute('stroke','#ccc');bg.setAttribute('stroke-width',1.5);
+  svg.appendChild(bg);
+  // shapes
+  const n=card.number;
+  const gap=h/(n+1);
+  for(let i=0;i<n;i++){
+    drawShape(svg, card.shape, card.color, w/2, gap*(i+1), Math.min(w,h)*0.35);
+  }
+  // number label
+  const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+  txt.setAttribute('x',w-8);txt.setAttribute('y',14);txt.setAttribute('text-anchor','end');
+  txt.setAttribute('font-size','10');txt.setAttribute('fill','#999');txt.setAttribute('font-family','sans-serif');
+  txt.textContent=n;svg.appendChild(txt);
+  return svg;
+}
+
+/* ── Init key cards ───────────────────────────────────────────────── */
+const KEY_CARDS = {{ key_cards | tojson }};
+function initKeyCards(){
+  const wrap=document.getElementById('keyCards');wrap.innerHTML='';
+  KEY_CARDS.forEach((c,i)=>{
+    const svg=createCardSVG(c,60,80,'keyCard'+i);
+    wrap.appendChild(svg);
+  });
+}
+
+/* ── API helpers ──────────────────────────────────────────────────── */
+async function api(path, method='GET', body=null){
+  const opts={method,headers:{'Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  const r=await fetch(path,opts);
+  return r.json();
+}
+
+/* ── Update UI from state ─────────────────────────────────────────── */
+function updateHeader(s){
+  document.getElementById('hdrTrial').textContent=s.trial_num;
+  document.getElementById('hdrTotal').textContent=s.total_trials;
+  const blk = s.trial_num < s.total_trials ? s.block : s.block;
+  document.getElementById('hdrBlock').textContent=(blk+1);
+  document.getElementById('hdrRule').textContent=s.current_rule;
+  const timed = s.trial_num < s.total_trials ? s.is_timed : false;
+  document.getElementById('hdrCondBadge').innerHTML=timed
+    ?'<span class="badge badge-timed">Timed</span>'
+    :'<span class="badge badge-untimed">Untimed</span>';
+  document.getElementById('btnSummary').disabled = allTrials.length===0;
+}
+
+function updateUtilityBars(utils, prev){
+  const wrap=document.getElementById('utilityBars');wrap.innerHTML='';
+  const names=['select_color','select_shape','select_number','fb_correct','fb_incorrect'];
+  // find max for scaling
+  let maxU=10;
+  names.forEach(n=>{if(Math.abs(utils[n])>maxU)maxU=Math.abs(utils[n])*1.2;});
+
+  names.forEach(n=>{
+    const val=utils[n];
+    const pct=Math.max(0,Math.min(100,(val/maxU)*100));
+    const delta=prev?val-prev[n]:0;
+    const dClass=delta>0.001?'delta-pos':delta<-0.001?'delta-neg':'delta-zero';
+    const dStr=delta>0?`+${delta.toFixed(2)}`:delta.toFixed(2);
+    const row=document.createElement('div');row.className='utility-row';
+    row.innerHTML=`
+      <div class="utility-label">${UTIL_LABELS[n]}</div>
+      <div class="utility-bar-bg"><div class="utility-bar ${n.replace('select_','').replace('fb_','fb_')}" style="width:${pct}%;background:${UTIL_COLORS[n]}"></div></div>
+      <div class="utility-value">${val.toFixed(2)}</div>
+      <div class="utility-delta ${dClass}">${prev?dStr:''}</div>`;
+    wrap.appendChild(row);
+  });
+}
+
+function updateGoalBuffer(trial){
+  const gb=document.getElementById('goalBuffer');
+  if(!trial){
+    gb.innerHTML=`isa  wcst_goal<br>state  <span class="eq-highlight">select</span><br>chosen  <span class="eq-highlight">None</span><br>correct_rule  <span class="eq-highlight">${state?state.current_rule:'color'}</span>`;
+    return;
+  }
+  gb.innerHTML=`isa  wcst_goal<br>state  <span class="eq-highlight">done</span><br>chosen  <span class="eq-highlight">${trial.chosen_rule}</span><br>correct_rule  <span class="eq-highlight">${trial.correct_rule}</span>`;
+}
+
+function updateLearningEq(trial){
+  const el=document.getElementById('learningEq');
+  if(!trial){el.innerHTML='<span style="color:var(--grey);font-style:italic">Run a trial to see the learning equation.</span>';return;}
+  const pn=trial.production_fired;
+  const preU=trial.pre_utilities[pn]||0;
+  const postU=trial.post_utilities[pn]||0;
+  const R=trial.reward;
+  const alpha=state?state.params.utility_alpha:0.3;
+  el.innerHTML=`<strong>Fired:</strong> ${pn}<br><br>` +
+    `U_new = U_old + &alpha; &middot; [R - U_old]<br>` +
+    `<span class="eq-highlight">${postU.toFixed(3)}</span> = ${preU.toFixed(3)} + ${alpha} &middot; [${R} - ${preU.toFixed(3)}]<br>` +
+    `<span class="eq-highlight">&Delta;U = ${(postU-preU).toFixed(3)}</span>`;
+}
+
+function highlightProduction(trial){
+  document.querySelectorAll('.prod-rule').forEach(el=>el.classList.remove('fired'));
+  if(trial){
+    const id='prod_'+trial.production_fired;
+    const el=document.getElementById(id);
+    if(el)el.classList.add('fired');
+  }
+}
+
+function coloriseTrace(raw){
+  if(!raw)return '<span class="trace-empty">No ACT-R trace (lapse trial — random selection bypassed the production system).</span>';
+  // pyactr trace format: (time, 'MODULE', 'ACTION')  — one tuple per line
+  const lines=raw.trim().split('\n');
+  return lines.map(line=>{
+    // parse tuple: (0.05, 'PROCEDURAL', 'RULE FIRED: select_color')
+    const m=line.match(/\(([^,]+),\s*'([^']+)',\s*'([^']+)'\)/);
+    if(!m)return '<span style="color:#6c7086">'+line.replace(/</g,'&lt;')+'</span>';
+    let [_,time,mod,action]=m;
+    // highlight production names
+    action=action.replace(/(select_\w+|fb_\w+)/g,'<span class="t-rule">$1</span>');
+    // highlight key actions
+    action=action.replace(/(CONFLICT RESOLUTION|RULE SELECTED|RULE FIRED|NO RULE FOUND|REWARD|MODIFIED)/g,'<span class="t-action">$1</span>');
+    return `<span class="t-time">${time.trim()}</span>  <span class="t-module">${mod}</span>  ${action}`;
+  }).join('\n');
+}
+
+function updateTrace(trial){
+  const el=document.getElementById('traceLog');
+  if(!trial){el.innerHTML='<span class="trace-empty">No trace yet. Click "Step" to run a trial.</span>';return;}
+  el.innerHTML=coloriseTrace(trial.trace_text);
+  el.scrollTop=el.scrollHeight;
+}
+
+function updateResponseCard(trial){
+  const wrap=document.getElementById('responseCard');
+  const arrow=document.getElementById('arrowArea');
+  wrap.innerHTML='';
+  if(!trial){arrow.textContent='';return;}
+  const svg=createCardSVG(trial.response_card,80,105,'respCard');
+  wrap.appendChild(svg);
+  arrow.innerHTML='&#8595;';
+}
+
+function highlightKeyCards(trial){
+  for(let i=0;i<4;i++){
+    const el=document.getElementById('keyCard'+i);
+    if(!el)continue;
+    el.classList.remove('highlight-correct','highlight-wrong','highlight-chosen');
+  }
+  if(!trial)return;
+  const chosenEl=document.getElementById('keyCard'+trial.chosen_card_idx);
+  const correctEl=document.getElementById('keyCard'+trial.correct_card_idx);
+  if(trial.is_correct){
+    if(chosenEl)chosenEl.classList.add('highlight-correct');
+  } else {
+    if(chosenEl)chosenEl.classList.add('highlight-wrong');
+    if(correctEl)correctEl.classList.add('highlight-correct');
+  }
+}
+
+function updateFeedback(trial){
+  const el=document.getElementById('feedbackBox');
+  if(!trial){el.className='feedback empty';el.textContent='Awaiting first trial...';return;}
+  if(trial.is_miss){
+    el.className='feedback miss';el.textContent='MISS — response exceeded time limit ('+trial.rt.toFixed(3)+'s > '+trial.time_limit+'s)';
+  } else if(trial.is_correct){
+    el.className='feedback correct';
+    el.textContent='CORRECT — sorted by '+trial.chosen_rule+(trial.rule_switched?' (Rule now switches to '+trial.new_rule+'!)':'');
+  } else {
+    el.className='feedback incorrect';
+    el.textContent='INCORRECT — chose '+trial.chosen_rule+', correct was '+trial.correct_rule+(trial.is_perseverative?' (Perseverative error)':'');
+  }
+}
+
+function updateTrialInfo(trial){
+  if(!trial)return;
+  document.getElementById('tiChosen').textContent=trial.chosen_rule;
+  document.getElementById('tiCorrect').textContent=trial.correct_rule;
+  document.getElementById('tiRT').textContent=trial.rt.toFixed(4)+'s';
+  document.getElementById('tiLimit').textContent=trial.time_limit?trial.time_limit+'s':'None (untimed)';
+  document.getElementById('tiReward').textContent=(trial.reward>0?'+':'')+trial.reward;
+  document.getElementById('tiStreak').textContent=trial.consecutive_correct;
+  document.getElementById('tiHypothesis').textContent=trial.hypothesis_rules.length?trial.hypothesis_rules.join(', '):'None';
+  document.getElementById('tiSwitch').textContent=trial.rule_switched?'Yes -> '+trial.new_rule:'No';
+}
+
+function addHistoryRow(trial){
+  const tbody=document.getElementById('historyBody');
+  const tr=document.createElement('tr');
+  const cls=trial.is_miss?'row-miss':trial.is_correct?'row-correct':'row-incorrect';
+  tr.className=cls;
+  tr.id='hrow'+trial.trial_num;
+  let result=trial.is_miss?'MISS':trial.is_correct?'OK':'ERR';
+  if(trial.is_perseverative)result+=' (PE)';
+  if(trial.is_lapse)result+=' (L)';
+  tr.innerHTML=`<td>${trial.trial_num+1}</td><td>${trial.block+1}${trial.is_timed?'T':'U'}</td><td>${trial.correct_rule}</td><td>${trial.chosen_rule}</td><td>${result}</td><td>${trial.rt.toFixed(3)}</td>`;
+  tr.style.cursor='pointer';
+  tr.onclick=()=>inspectTrial(trial.trial_num);
+  tbody.appendChild(tr);
+  // scroll to bottom
+  const wrap=document.getElementById('historyWrap');
+  wrap.scrollTop=wrap.scrollHeight;
+}
+
+function highlightHistoryRow(idx){
+  document.querySelectorAll('table.history tr').forEach(r=>r.classList.remove('row-active'));
+  const row=document.getElementById('hrow'+idx);
+  if(row)row.classList.add('row-active');
+}
+
+function inspectTrial(idx){
+  const trial=allTrials[idx];
+  if(!trial)return;
+  lastTrial=trial;
+  highlightHistoryRow(idx);
+  updateResponseCard(trial);
+  highlightKeyCards(trial);
+  updateFeedback(trial);
+  updateTrialInfo(trial);
+  updateGoalBuffer(trial);
+  updateUtilityBars(trial.post_utilities,trial.pre_utilities);
+  updateLearningEq(trial);
+  highlightProduction(trial);
+  updateTrace(trial);
+  drawUtilTrace();
+}
+
+/* ── Actions ──────────────────────────────────────────────────────── */
+async function doStep(){
+  if(busy)return;busy=true;
+  const data=await api('/api/step','POST');
+  if(data.completed && !data.trace_text){busy=false;return;}
+  state=await api('/api/state');
+  lastTrial=data;
+  allTrials.push(data);
+  addHistoryRow(data);
+  highlightHistoryRow(data.trial_num);
+  updateHeader(state);
+  updateResponseCard(data);
+  highlightKeyCards(data);
+  updateFeedback(data);
+  updateTrialInfo(data);
+  updateGoalBuffer(data);
+  updateUtilityBars(data.post_utilities,data.pre_utilities);
+  updateLearningEq(data);
+  highlightProduction(data);
+  updateTrace(data);
+  addUtilHistoryPoint(data);
+  drawUtilTrace();
+  if(state.completed)onComplete();
+  busy=false;
+}
+
+async function doStepN(n){
+  if(busy)return;busy=true;
+  const data=await api('/api/step_n','POST',{n});
+  state=data.state;
+  data.trials.forEach(t=>{allTrials.push(t);addHistoryRow(t);addUtilHistoryPoint(t);});
+  if(data.trials.length){
+    const last=data.trials[data.trials.length-1];
+    lastTrial=last;
+    highlightHistoryRow(last.trial_num);
+    updateResponseCard(last);
+    highlightKeyCards(last);
+    updateFeedback(last);
+    updateTrialInfo(last);
+    updateGoalBuffer(last);
+    updateUtilityBars(last.post_utilities,last.pre_utilities);
+    updateLearningEq(last);
+    highlightProduction(last);
+    updateTrace(last);
+  }
+  drawUtilTrace();
+  updateHeader(state);
+  if(state.completed)onComplete();
+  busy=false;
+}
+
+async function doRunAll(){
+  if(busy)return;busy=true;
+  const data=await api('/api/run_all','POST');
+  state=data.state;
+  // rebuild history
+  const tbody=document.getElementById('historyBody');tbody.innerHTML='';
+  allTrials=data.trials;
+  utilHistory=[];
+  data.trials.forEach(t=>{addHistoryRow(t);addUtilHistoryPoint(t);});
+  if(data.trials.length){
+    const last=data.trials[data.trials.length-1];
+    lastTrial=last;
+    inspectTrial(last.trial_num);
+  }
+  drawUtilTrace();
+  updateHeader(state);
+  onComplete();
+  busy=false;
+}
+
+async function doReset(){
+  if(busy)return;busy=true;
+  const seed=parseInt(document.getElementById('seedInput').value)||42;
+  state=await api('/api/reset','POST',{seed});
+  allTrials=[];lastTrial=null;utilHistory=[];
+  document.getElementById('historyBody').innerHTML='';
+  updateHeader(state);
+  updateUtilityBars(state.utilities,null);
+  updateGoalBuffer(null);
+  updateLearningEq(null);
+  highlightProduction(null);
+  updateTrace(null);
+  updateResponseCard(null);
+  highlightKeyCards(null);
+  updateFeedback(null);
+  drawUtilTrace();
+  document.querySelectorAll('button').forEach(b=>b.disabled=false);
+  document.getElementById('btnSummary').disabled=true;
+  busy=false;
+}
+
+function onComplete(){
+  document.getElementById('btnStep').disabled=true;
+  document.getElementById('btnStep10').disabled=true;
+  document.getElementById('btnStep48').disabled=true;
+  document.getElementById('btnRunAll').disabled=true;
+  document.getElementById('btnSummary').disabled=false;
+}
+
+/* ── Summary ──────────────────────────────────────────────────────── */
+async function showSummary(){
+  const data=await api('/api/summary');
+  if(data.error){alert(data.error);return;}
+
+  const grid=document.getElementById('sumGrid');
+  grid.innerHTML='';
+  const items=[
+    ['Total Trials',data.total_trials],
+    ['Total Correct',data.total_correct],
+    ['Accuracy',(100*data.total_correct/data.total_trials).toFixed(1)+'%'],
+    ['Misses (timed)',data.n_miss],
+    ['RTD',data.rtd+'s'],
+    ['Median RT (untimed)',data.median_rt_untimed+'s'],
+  ];
+  items.forEach(([l,v])=>{
+    const d=document.createElement('div');d.className='sum-card';
+    d.innerHTML=`<div class="s-label">${l}</div><div class="s-value">${v}</div>`;
+    grid.appendChild(d);
+  });
+
+  const et=document.getElementById('sumErrorTable');
+  et.innerHTML=`<thead><tr><th>Metric</th><th>Untimed</th><th>Timed</th></tr></thead>
+    <tbody>
+    <tr><td>Total Errors (TE)</td><td>${data.te_untimed}</td><td>${data.te_timed}</td></tr>
+    <tr><td>Perseverative Errors (PE)</td><td>${data.pe_untimed}</td><td>${data.pe_timed}</td></tr>
+    <tr><td>Set Loss (SL)</td><td>${data.sl_untimed}</td><td>${data.sl_timed}</td></tr>
+    </tbody>`;
+
+  const exg=document.getElementById('sumExgTable');
+  const eu=data.exg_untimed, et2=data.exg_timed;
+  exg.innerHTML=`<thead><tr><th>Condition</th><th>&mu; (s)</th><th>&sigma; (s)</th><th>&tau; (s)</th></tr></thead>
+    <tbody>
+    <tr><td>Untimed</td><td>${eu?eu.mu:'N/A'}</td><td>${eu?eu.sigma:'N/A'}</td><td>${eu?eu.tau:'N/A'}</td></tr>
+    <tr><td>Timed</td><td>${et2?et2.mu:'N/A'}</td><td>${et2?et2.sigma:'N/A'}</td><td>${et2?et2.tau:'N/A'}</td></tr>
+    </tbody>`;
+
+  document.getElementById('summaryOverlay').classList.add('visible');
+}
+function closeSummary(){document.getElementById('summaryOverlay').classList.remove('visible');}
+
+/* ── Intro Walkthrough ────────────────────────────────────────────── */
+const INTRO_TOTAL=5;
+let introIdx=0;
+
+function initIntro(){
+  // step dots
+  const dots=document.getElementById('introSteps');
+  dots.innerHTML='';
+  for(let i=0;i<INTRO_TOTAL;i++){
+    const d=document.createElement('div');
+    d.className='intro-dot'+(i===0?' active':'');
+    d.id='idot'+i;
+    dots.appendChild(d);
+  }
+
+  // draw key cards in intro
+  const kc=document.getElementById('introKeyCards');
+  kc.innerHTML='';
+  KEY_CARDS.forEach((c,i)=>{
+    const wrap=document.createElement('div');wrap.className='intro-card-wrap';
+    const svg=createCardSVG(c,70,95);
+    wrap.appendChild(svg);
+    const lbl=document.createElement('div');lbl.className='card-label';
+    lbl.textContent='Card '+(i+1);
+    wrap.appendChild(lbl);
+    kc.appendChild(wrap);
+  });
+
+  // draw example response card (3 blue triangles)
+  const exCard={color:'blue',shape:'triangle',number:3};
+  const rc=document.getElementById('introRespCard');
+  rc.innerHTML='';
+  const rcWrap=document.createElement('div');rcWrap.className='intro-card-wrap';
+  rcWrap.appendChild(createCardSVG(exCard,80,110));
+  rc.appendChild(rcWrap);
+
+  // Match by COLOUR demo: 3 blue triangles -> matches Card 4 (blue circles) by colour
+  buildMatchDemo('matchColor', exCard, KEY_CARDS[3], 'same colour (blue)');
+  // Match by SHAPE demo: 3 blue triangles -> matches Card 1 (red triangle) by shape
+  buildMatchDemo('matchShape', exCard, KEY_CARDS[0], 'same shape (triangle)');
+  // Match by NUMBER demo: 3 blue triangles -> matches Card 3 (yellow crosses) by number
+  buildMatchDemo('matchNumber', exCard, KEY_CARDS[2], 'same number (3)');
+}
+
+function buildMatchDemo(containerId, respCard, keyCard, reason){
+  const el=document.getElementById(containerId);
+  el.innerHTML='';
+
+  const rWrap=document.createElement('div');rWrap.className='intro-card-wrap';
+  rWrap.appendChild(createCardSVG(respCard,56,75));
+  const rl=document.createElement('div');rl.className='card-label';rl.textContent='Response';
+  rWrap.appendChild(rl);
+  el.appendChild(rWrap);
+
+  const arrow=document.createElement('div');arrow.className='match-arrow';arrow.innerHTML='&#10132;';
+  el.appendChild(arrow);
+
+  const kWrap=document.createElement('div');kWrap.className='intro-card-wrap';
+  const ksvg=createCardSVG(keyCard,56,75);
+  ksvg.classList.add('match-correct');
+  kWrap.appendChild(ksvg);
+  const kl=document.createElement('div');kl.className='card-label';kl.textContent='Key Card';
+  kWrap.appendChild(kl);
+  el.appendChild(kWrap);
+
+  const lbl=document.createElement('div');lbl.className='match-label';lbl.textContent=reason;
+  el.appendChild(lbl);
+}
+
+function introStep(dir){
+  introIdx=Math.max(0,Math.min(INTRO_TOTAL-1,introIdx+dir));
+  // update steps
+  document.querySelectorAll('.intro-step').forEach(el=>{
+    el.classList.toggle('active',parseInt(el.dataset.step)===introIdx);
+  });
+  // update dots
+  for(let i=0;i<INTRO_TOTAL;i++){
+    const d=document.getElementById('idot'+i);
+    d.classList.remove('active','done');
+    if(i<introIdx)d.classList.add('done');
+    if(i===introIdx)d.classList.add('active');
+  }
+  // update nav buttons
+  document.getElementById('introBack').style.visibility=introIdx===0?'hidden':'visible';
+  document.getElementById('introPageNum').textContent=(introIdx+1)+' / '+INTRO_TOTAL;
+
+  const nextBtn=document.getElementById('introNext');
+  if(introIdx===INTRO_TOTAL-1){
+    nextBtn.className='nav-start';
+    nextBtn.textContent='Start Tutorial';
+    nextBtn.onclick=closeIntro;
+  } else {
+    nextBtn.className='nav-next';
+    nextBtn.textContent='Next';
+    nextBtn.onclick=()=>introStep(1);
+  }
+}
+
+function showIntro(){
+  introIdx=0;
+  introStep(0);
+  document.getElementById('introOverlay').classList.remove('hidden');
+}
+function closeIntro(){
+  document.getElementById('introOverlay').classList.add('hidden');
+}
+
+/* ── Init ─────────────────────────────────────────────────────────── */
+(async function init(){
+  initKeyCards();
+  initIntro();
+  initUtilTraceLegend();
+  initTraceHover();
+  state=await api('/api/state');
+  updateHeader(state);
+  updateUtilityBars(state.utilities,null);
+  updateGoalBuffer(null);
+  drawUtilTrace();
+  // Redraw chart on window resize
+  window.addEventListener('resize',()=>drawUtilTrace());
+})();
+</script>
+</body>
+</html>
